@@ -3,6 +3,54 @@ import type { Exercise, WorkoutSet } from './types';
 
 export const WEIGHT_UNIT_SUFFIX = 'kg';
 
+export interface DaylogCommand {
+  type: 'exercise' | 'treadmill';
+  name: string;
+  sets: string;
+}
+
+export function groupByExercise(sets: WorkoutSet[]): Map<string, { exercise: Exercise; sets: WorkoutSet[] }> {
+  const grouped = new Map<string, { exercise: Exercise; sets: WorkoutSet[] }>();
+
+  for (const set of sets) {
+    if (!set.exercise) {
+      continue;
+    }
+
+    const existingGroup = grouped.get(set.exerciseId);
+    if (existingGroup) {
+      existingGroup.sets.push(set);
+      continue;
+    }
+
+    grouped.set(set.exerciseId, { exercise: set.exercise, sets: [set] });
+  }
+
+  return grouped;
+}
+
+export function buildDaylogCommands(sets: WorkoutSet[]): DaylogCommand[] {
+  const grouped = groupByExercise(sets);
+
+  const commands: DaylogCommand[] = [];
+
+  for (const group of grouped.values()) {
+    const name = toDaylogName(group.exercise);
+    const notation = group.sets.map(formatSetNotation).join(',');
+    commands.push({ type: 'exercise', name, sets: notation });
+  }
+
+  return commands;
+}
+
+export function buildTreadmillCommand(entry: GoalEntry): DaylogCommand | null {
+  if (entry.value == null) {
+    return null;
+  }
+
+  return { type: 'treadmill', name: 'treadmill', sets: String(entry.value) };
+}
+
 export function getExerciseDisplayName(exercise: Exercise): string {
   return exercise.namePt || exercise.name;
 }
@@ -38,28 +86,12 @@ export function formatSetNotation(set: WorkoutSet): string {
 }
 
 export function generateDaylogCommands(sets: WorkoutSet[]): string {
-  const grouped = new Map<string, { exercise: Exercise; sets: WorkoutSet[] }>();
-
-  for (const set of sets) {
-    if (!set.exercise) {
-      continue;
-    }
-
-    const existingGroup = grouped.get(set.exerciseId);
-    if (existingGroup) {
-      existingGroup.sets.push(set);
-      continue;
-    }
-
-    grouped.set(set.exerciseId, { exercise: set.exercise, sets: [set] });
-  }
+  const commands = buildDaylogCommands(sets);
 
   const lines: string[] = [];
 
-  for (const group of grouped.values()) {
-    const name = toDaylogName(group.exercise);
-    const notation = group.sets.map(formatSetNotation).join(',');
-    lines.push(`pnpm run log exercise ${name} ${notation}`);
+  for (const command of commands) {
+    lines.push(`pnpm run log ${command.type} ${command.name} ${command.sets}`);
   }
 
   return lines.join('\n');

@@ -4,6 +4,8 @@ import {
   formatSetNotation,
   generateDaylogCommands,
   generateTreadmillDaylogCommand,
+  buildDaylogCommands,
+  buildTreadmillCommand,
 } from './utils';
 import type { Exercise, WorkoutSet } from './types';
 import type { GoalEntry } from '../services/api';
@@ -146,5 +148,69 @@ describe('generateTreadmillDaylogCommand', () => {
   it('returns null for entry with null value', () => {
     const entry: GoalEntry = { id: 'e1', goalId: 'g1', value: null, createdAt: '2026-01-01T00:00:00Z' };
     expect(generateTreadmillDaylogCommand(entry)).toBeNull();
+  });
+});
+
+describe('buildTreadmillCommand', () => {
+  it('returns DaylogCommand for entry with value', () => {
+    const entry: GoalEntry = { id: 'e1', goalId: 'g1', value: 30, createdAt: '2026-01-01T00:00:00Z' };
+    const cmd = buildTreadmillCommand(entry);
+    expect(cmd).toEqual({
+      type: 'treadmill',
+      name: 'treadmill',
+      sets: '30',
+    });
+  });
+
+  it('returns null for entry with null value', () => {
+    const entry: GoalEntry = { id: 'e1', goalId: 'g1', value: null, createdAt: '2026-01-01T00:00:00Z' };
+    expect(buildTreadmillCommand(entry)).toBeNull();
+  });
+});
+
+describe('buildDaylogCommands', () => {
+  const benchPress = makeExercise({ id: 'ex-1', namePt: 'Supino Reto' });
+  const squat = makeExercise({ id: 'ex-2', namePt: 'Agachamento', name: 'Squat' });
+
+  it('groups sets into DaylogCommands by exercise', () => {
+    const sets = [
+      makeSet({ id: 's1', exerciseId: 'ex-1', exercise: benchPress, weight: 80, reps: 5 }),
+      makeSet({ id: 's2', exerciseId: 'ex-1', exercise: benchPress, weight: 85, reps: 3 }),
+      makeSet({ id: 's3', exerciseId: 'ex-2', exercise: squat, weight: 100, reps: 5, sets: 3 }),
+    ];
+
+    const commands = buildDaylogCommands(sets);
+    expect(commands).toEqual([
+      { type: 'exercise', name: 'supino_reto', sets: '80x5,85x3' },
+      { type: 'exercise', name: 'agachamento', sets: '100x5,100x5,100x5' },
+    ]);
+  });
+
+  it('skips sets without exercise', () => {
+    const sets = [
+      makeSet({ id: 's1', exerciseId: 'ex-1', exercise: undefined }),
+      makeSet({ id: 's2', exerciseId: 'ex-1', exercise: benchPress, weight: 80, reps: 5 }),
+    ];
+
+    const commands = buildDaylogCommands(sets);
+    expect(commands).toEqual([
+      { type: 'exercise', name: 'supino_reto', sets: '80x5' },
+    ]);
+  });
+
+  it('returns empty array for empty sets', () => {
+    expect(buildDaylogCommands([])).toEqual([]);
+  });
+
+  it('falls back to English name when namePt is missing', () => {
+    const exercise = makeExercise({ id: 'ex-3', namePt: '', name: 'Pull Up' });
+    const sets = [
+      makeSet({ exerciseId: 'ex-3', exercise, weight: null, reps: 8 }),
+    ];
+
+    const commands = buildDaylogCommands(sets);
+    expect(commands).toEqual([
+      { type: 'exercise', name: 'pull_up', sets: '0x8' },
+    ]);
   });
 });
