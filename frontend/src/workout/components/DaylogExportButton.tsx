@@ -1,9 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { GoalEntry } from '../../services/api';
 import type { WorkoutSet } from '../types';
-import { generateDaylogCommands, generateTreadmillDaylogCommand } from '../utils';
+import { generateDaylogCommands, generateTreadmillDaylogCommand, buildDaylogCommands, buildTreadmillCommand } from '../utils';
+import { executeDaylogCommands } from '../daylogApi';
 
 type CopyState = 'idle' | 'copied' | 'error';
+type SendState = 'idle' | 'sending' | 'sent' | 'error' | 'partial';
+
+interface SendResult {
+  successCount: number;
+  failureCount: number;
+  failures?: Array<{ command: { type: string; name: string; sets: string }; error: string }>;
+}
 
 type WorkoutExportProps = {
   sets: WorkoutSet[];
@@ -20,6 +28,8 @@ type DaylogExportButtonProps = WorkoutExportProps | TreadmillExportProps;
 export function DaylogExportButton(props: DaylogExportButtonProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [copyState, setCopyState] = useState<CopyState>('idle');
+  const [sendState, setSendState] = useState<SendState>('idle');
+  const [sendResult, setSendResult] = useState<SendResult | null>(null);
 
   const { sets, treadmillEntry } = props;
 
@@ -29,6 +39,15 @@ export function DaylogExportButton(props: DaylogExportButtonProps) {
     }
 
     return generateTreadmillDaylogCommand(treadmillEntry!);
+  }, [sets, treadmillEntry]);
+
+  const daylogCommands = useMemo(() => {
+    if (sets !== undefined) {
+      return buildDaylogCommands(sets);
+    }
+
+    const treadmillCommand = buildTreadmillCommand(treadmillEntry!);
+    return treadmillCommand ? [treadmillCommand] : [];
   }, [sets, treadmillEntry]);
 
   useEffect(() => {
@@ -44,6 +63,21 @@ export function DaylogExportButton(props: DaylogExportButtonProps) {
       window.clearTimeout(timeoutId);
     };
   }, [copyState]);
+
+  useEffect(() => {
+    if (sendState !== 'sent' && sendState !== 'error' && sendState !== 'partial') {
+      return;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      setSendState('idle');
+      setSendResult(null);
+    }, 3000);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [sendState]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -72,6 +106,27 @@ export function DaylogExportButton(props: DaylogExportButtonProps) {
       setCopyState('copied');
     } catch {
       setCopyState('error');
+    }
+  };
+
+  const handleSend = async () => {
+    setSendState('sending');
+    setSendResult(null);
+
+    try {
+      const result = await executeDaylogCommands(daylogCommands);
+      setSendResult(result);
+
+      if (result.failureCount === 0) {
+        setSendState('sent');
+      } else if (result.successCount > 0) {
+        setSendState('partial');
+      } else {
+        setSendState('error');
+      }
+    } catch {
+      setSendState('error');
+      setSendResult({ successCount: 0, failureCount: daylogCommands.length });
     }
   };
 
@@ -121,18 +176,48 @@ export function DaylogExportButton(props: DaylogExportButtonProps) {
             </pre>
 
             <div className="mt-4 flex items-center justify-end gap-2">
-              {copyState !== 'error' ? (
-                <button
-                  type="button"
-                  onClick={handleCopy}
-                  className="px-4 py-2 rounded-lg text-sm font-medium bg-blue-600 text-white hover:bg-blue-700 transition-colors"
-                >
-                  {copyState === 'copied' ? 'Copied!' : 'Copy'}
-                </button>
-              ) : (
-                <span className="text-sm text-amber-300">
-                  Clipboard unavailable - click text to select
+              {sendState === 'sent' ? (
+                <span className="px-4 py-2 rounded-lg text-sm font-medium text-green-300 bg-green-900/30">
+                  Sent!
                 </span>
+              ) : sendState === 'error' ? (
+                <span className="text-sm text-red-300">
+                  Error sending to daylog
+                  {sendResult?.failureCount ? `: ${sendResult.failureCount} failed` : ''}
+                </span>
+              ) : sendState === 'partial' ? (
+                <span className="text-sm text-amber-300">
+                  Partial: {sendResult?.successCount} succeeded, {sendResult?.failureCount} failed
+                </span>
+              ) : (
+                <>
+                  {copyState === 'copied' ? (
+                    <span className="px-4 py-2 rounded-lg text-sm font-medium text-green-300 bg-green-900/30">
+                      Copied!
+                    </span>
+                  ) : copyState === 'error' ? (
+                    <span className="text-sm text-amber-300">
+                      Clipboard unavailable - click text to select
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleCopy}
+                      disabled={sendState === 'sending'}
+                      className="px-4 py-2 rounded-lg text-sm font-medium bg-gray-700 text-gray-200 hover:bg-gray-600 transition-colors disabled:opacity-50"
+                    >
+                      Copy
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleSend}
+                    disabled={sendState === 'sending'}
+                    className="px-4 py-2 rounded-lg text-sm font-medium bg-blue-600 text-white hover:bg-blue-700 transition-colors disabled:opacity-50"
+                  >
+                    {sendState === 'sending' ? 'Sending...' : 'Send'}
+                  </button>
+                </>
               )}
               <button
                 type="button"
