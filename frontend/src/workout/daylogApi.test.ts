@@ -113,11 +113,12 @@ describe('executeDaylogCommands', () => {
       successCount: 2,
       failureCount: 0,
       failures: [],
+      allNetworkErrors: false,
     });
   });
 
   it('handles network errors gracefully', async () => {
-    (global.fetch as ReturnType<typeof vi.fn>) = vi.fn().mockRejectedValue(new Error('Network error'));
+    (global.fetch as ReturnType<typeof vi.fn>) = vi.fn().mockRejectedValue(new Error('Failed to fetch'));
 
     const commands: DaylogCommand[] = [{ type: 'exercise', name: 'squat', sets: '100x5' }];
 
@@ -157,6 +158,7 @@ describe('executeDaylogCommands', () => {
       successCount: 0,
       failureCount: 0,
       failures: [],
+      allNetworkErrors: false,
     });
   });
 
@@ -169,5 +171,35 @@ describe('executeDaylogCommands', () => {
 
     expect(results.successCount).toBe(1);
     expect(results.failureCount).toBe(0);
+  });
+
+  it('detects when all failures are network errors (server not running)', async () => {
+    (global.fetch as ReturnType<typeof vi.fn>) = vi.fn().mockRejectedValue(new Error('Failed to fetch'));
+
+    const commands: DaylogCommand[] = [{ type: 'exercise', name: 'squat', sets: '100x5' }];
+
+    const results = await executeDaylogCommands(commands);
+
+    expect(results.allNetworkErrors).toBe(true);
+  });
+
+  it('returns false for allNetworkErrors when only some are network errors', async () => {
+    let callCount = 0;
+    (global.fetch as ReturnType<typeof vi.fn>) = vi.fn().mockImplementation(async () => {
+      callCount++;
+      if (callCount === 1) {
+        throw new Error('Failed to fetch');
+      }
+      return createErrorResponse(500, { ok: false, error: 'internal error' });
+    });
+
+    const commands: DaylogCommand[] = [
+      { type: 'exercise', name: 'squat', sets: '100x5' },
+      { type: 'exercise', name: 'bench', sets: '80x5' },
+    ];
+
+    const results = await executeDaylogCommands(commands);
+
+    expect(results.allNetworkErrors).toBe(false);
   });
 });

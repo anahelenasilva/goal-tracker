@@ -10,6 +10,7 @@ type SendState = 'idle' | 'sending' | 'sent' | 'error' | 'partial';
 interface SendResult {
   successCount: number;
   failureCount: number;
+  allNetworkErrors: boolean;
   failures?: Array<{ command: { type: string; name: string; sets: string }; error: string }>;
 }
 
@@ -126,7 +127,7 @@ export function DaylogExportButton(props: DaylogExportButtonProps) {
       }
     } catch {
       setSendState('error');
-      setSendResult({ successCount: 0, failureCount: daylogCommands.length });
+      setSendResult({ successCount: 0, failureCount: daylogCommands.length, allNetworkErrors: true });
     }
   };
 
@@ -182,8 +183,7 @@ export function DaylogExportButton(props: DaylogExportButtonProps) {
                 </span>
               ) : sendState === 'error' ? (
                 <span className="text-sm text-red-300">
-                  Error sending to daylog
-                  {sendResult?.failureCount ? `: ${sendResult.failureCount} failed` : ''}
+                  {sendResult?.allNetworkErrors ? 'Daylog server not running' : `Error sending to daylog: ${sendResult.failureCount} failed`}
                 </span>
               ) : sendState === 'partial' ? (
                 <span className="text-sm text-amber-300">

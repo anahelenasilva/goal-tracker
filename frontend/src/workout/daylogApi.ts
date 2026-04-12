@@ -16,6 +16,14 @@ interface ExecutionResults {
   successCount: number;
   failureCount: number;
   failures: Array<{ command: DaylogCommand; error: string }>;
+  allNetworkErrors: boolean;
+}
+
+function isNetworkError(error: string): boolean {
+  return error.includes('Failed to fetch') ||
+         error.includes('NetworkError') ||
+         error.includes('ECONNREFUSED') ||
+         error.includes('fetch failed');
 }
 
 function buildHeaders(): Record<string, string> {
@@ -60,7 +68,7 @@ export async function logExercise(name: string, sets: string): Promise<DaylogApi
 
 export async function executeDaylogCommands(commands: DaylogCommand[]): Promise<ExecutionResults> {
   if (commands.length === 0) {
-    return { successCount: 0, failureCount: 0, failures: [] };
+    return { successCount: 0, failureCount: 0, failures: [], allNetworkErrors: false };
   }
 
   const results = await Promise.allSettled(
@@ -76,17 +84,27 @@ export async function executeDaylogCommands(commands: DaylogCommand[]): Promise<
 
   let successCount = 0;
   const failures: Array<{ command: DaylogCommand; error: string }> = [];
+  const networkErrors: string[] = [];
 
   results.forEach((result, index) => {
     if (result.status === 'fulfilled') {
       successCount++;
     } else {
+      const error = result.reason instanceof Error ? result.reason.message : String(result.reason);
       failures.push({
         command: commands[index],
-        error: result.reason instanceof Error ? result.reason.message : String(result.reason),
+        error,
       });
+      if (isNetworkError(error)) {
+        networkErrors.push(error);
+      }
     }
   });
 
-  return { successCount, failureCount: failures.length, failures };
+  return {
+    successCount,
+    failureCount: failures.length,
+    failures,
+    allNetworkErrors: networkErrors.length === failures.length && failures.length > 0,
+  };
 }

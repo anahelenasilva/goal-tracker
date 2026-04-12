@@ -93,6 +93,7 @@ describe('DaylogExportButton', () => {
         successCount: 1,
         failureCount: 0,
         failures: [],
+        allNetworkErrors: false,
       });
 
       const { button } = await renderButton();
@@ -115,6 +116,7 @@ describe('DaylogExportButton', () => {
         successCount: 1,
         failureCount: 0,
         failures: [],
+        allNetworkErrors: false,
       });
 
       const { button } = await renderButton();
@@ -128,8 +130,26 @@ describe('DaylogExportButton', () => {
       });
     });
 
-    it('shows error state when send fails', async () => {
-      mockExecuteDaylogCommands.mockRejectedValueOnce(new Error('Connection refused'));
+    it('shows server-not-running hint when all requests fail with network error', async () => {
+      mockExecuteDaylogCommands.mockRejectedValueOnce(new Error('Failed to fetch'));
+
+      const { button } = await renderButton();
+      fireEvent.click(button);
+
+      const sendButton = screen.getByRole('button', { name: 'Send' });
+      fireEvent.click(sendButton);
+
+      await waitFor(() => {
+        expect(screen.getByText(/Daylog server not running/i)).toBeInTheDocument();
+      });
+    });
+
+    it('shows generic error message for non-network failures', async () => {
+      mockExecuteDaylogCommands.mockResolvedValueOnce({
+        successCount: 0,
+        failureCount: 1,
+        allNetworkErrors: false,
+      });
 
       const { button } = await renderButton();
       fireEvent.click(button);
@@ -146,6 +166,7 @@ describe('DaylogExportButton', () => {
       mockExecuteDaylogCommands.mockResolvedValueOnce({
         successCount: 1,
         failureCount: 1,
+        allNetworkErrors: false,
       });
 
       const { button } = await renderButton();
@@ -161,7 +182,7 @@ describe('DaylogExportButton', () => {
 
     it('disables Send button while sending', async () => {
       mockExecuteDaylogCommands.mockImplementationOnce(
-        () => new Promise((resolve) => setTimeout(() => resolve({ successCount: 1, failureCount: 0 }), 500)),
+        () => new Promise((resolve) => setTimeout(() => resolve({ successCount: 1, failureCount: 0, allNetworkErrors: false }), 500)),
       );
 
       const { button } = await renderButton();
