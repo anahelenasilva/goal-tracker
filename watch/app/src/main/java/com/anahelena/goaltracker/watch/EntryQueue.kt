@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import java.time.Instant
+import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import java.util.UUID
 import kotlinx.coroutines.flow.first
@@ -53,16 +54,26 @@ class EntryQueue(private val store: DataStore<Preferences>) {
         store.edit { prefs -> prefs[QUEUE] = encode(decode(prefs[QUEUE]).filterNot { it.id == id }) }
     }
 
-    /** The line the tile shows when nothing is waiting, such as "Exercise already logged today". */
-    suspend fun note(): String? = store.data.first()[NOTE]
+    /**
+     * The line the tile shows when nothing is waiting, such as "Exercise already logged today".
+     * Null once [today] is past the day the note was set, so "today" never shows a day late.
+     */
+    suspend fun note(today: LocalDate = LocalDate.now()): String? {
+        val prefs = store.data.first()
+        return prefs[NOTE]?.takeIf { prefs[NOTE_DAY] == today.toString() }
+    }
 
-    suspend fun setNote(note: String) {
-        store.edit { it[NOTE] = note }
+    suspend fun setNote(note: String, today: LocalDate = LocalDate.now()) {
+        store.edit {
+            it[NOTE] = note
+            it[NOTE_DAY] = today.toString()
+        }
     }
 
     private companion object {
         val QUEUE = stringPreferencesKey("queue")
         val NOTE = stringPreferencesKey("note")
+        val NOTE_DAY = stringPreferencesKey("note_day")
 
         // One entry per line: id,goal,minutes,createdAt. No field can hold a comma or a newline.
         fun encode(entries: List<QueuedEntry>): String = entries.joinToString("\n") {

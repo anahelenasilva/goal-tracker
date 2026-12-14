@@ -79,6 +79,9 @@ private suspend fun requestWifi(context: Context): WifiLease? = suspendCancellab
         }
 
         override fun onUnavailable() {
+            // Each gym retry registers a new callback, and an app may hold only 100.
+            // runCatching: the system may have released the timed-out request already.
+            runCatching { connectivity.unregisterNetworkCallback(this) }
             if (cont.isActive) cont.resume(null)
         }
     }

@@ -1,7 +1,9 @@
 package com.anahelena.goaltracker.watch
 
+import java.time.LocalDate
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 
@@ -28,5 +30,12 @@ class EntryQueueTest {
         testQueue.queue.remove("a")
 
         assertEquals(listOf(treadmill), testQueue.queue.entries())
+    }
+
+    @Test
+    fun `a note set on an earlier day is not shown`() = runBlocking {
+        testQueue.queue.setNote("Exercise already logged today", LocalDate.of(2026, 12, 13))
+
+        assertNull(testQueue.queue.note(LocalDate.of(2026, 12, 14)))
     }
 }
