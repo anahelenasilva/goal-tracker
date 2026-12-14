@@ -30,8 +30,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Opened from the tile or the app list. With EXTRA_QUICK_LOG it queues that goal and closes
- * without showing anything. Without it, it shows the Treadmill minutes picker and the
- * server URL setting.
+ * without showing anything. Without it, it shows an "Exercise done" button, the Treadmill
+ * minutes picker and the server URL setting.
  */
 class LogActivity : ComponentActivity() {
     private val serverUrl = mutableStateOf(DEFAULT_SERVER_URL)
@@ -63,9 +63,10 @@ class LogActivity : ComponentActivity() {
         }
         setContent {
             MaterialTheme {
-                TreadmillScreen(
+                GoalsScreen(
                     serverUrl = serverUrl.value,
                     waiting = waiting.intValue,
+                    onExercise = { log(QueuedEntry.now(GoalType.EXERCISE)) },
                     onLog = { minutes -> log(QueuedEntry.now(GoalType.TREADMILL, minutes)) },
                     onEditServer = ::editServer,
                 )
@@ -105,10 +106,17 @@ private const val MINUTES_STEP = 5
 private const val MAX_MINUTES = 180
 
 @Composable
-private fun TreadmillScreen(serverUrl: String, waiting: Int, onLog: (Int) -> Unit, onEditServer: () -> Unit) {
+private fun GoalsScreen(
+    serverUrl: String,
+    waiting: Int,
+    onExercise: () -> Unit,
+    onLog: (Int) -> Unit,
+    onEditServer: () -> Unit,
+) {
     var minutes by rememberSaveable { mutableIntStateOf(30) }
     ScalingLazyColumn(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        item { Text("Treadmill") }
+        item { Chip(onClick = onExercise, label = { Text("Exercise done") }) }
+        item { Text("Treadmill", modifier = Modifier.padding(top = 8.dp)) }
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Button(onClick = { minutes = (minutes - MINUTES_STEP).coerceAtLeast(MINUTES_STEP) }) { Text("-") }

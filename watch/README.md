@@ -5,7 +5,7 @@ Tap at the gym, and the watch keeps the entry in a queue. Once the watch is on h
 Wi-Fi it sends the entry to the Pi API (`http://192.168.15.10:3005`) with the tap time.
 
 - **Exercise done** (tile): queues the entry and closes at once.
-- **Treadmill** (tile or app list): pick minutes, tap "Log". The same screen has the server URL setting.
+- **Treadmill** (tile or app list): pick minutes, tap "Log". The app screen also has "Exercise done" and the server URL setting.
 - The tile's bottom line shows how many entries wait for Wi-Fi, or the last sync result,
   such as "Exercise already logged today" (the API allows one entry per goal per day).
 
