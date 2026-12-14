@@ -48,12 +48,15 @@ class GoalTileService : TileService() {
             .addContent(chip(device, "exercise", "Exercise done", GoalType.EXERCISE))
             .addContent(LayoutElementBuilders.Spacer.Builder().setHeight(dp(6f)).build())
             .addContent(chip(device, "treadmill", "Treadmill", null))
+            // The status sits in the content column: as PrimaryLayout's secondary label it
+            // did not show on the Galaxy Watch8.
+            .addContent(LayoutElementBuilders.Spacer.Builder().setHeight(dp(6f)).build())
+            .addContent(text(status, Typography.TYPOGRAPHY_CAPTION2))
             .build()
 
         return PrimaryLayout.Builder(device)
             .setPrimaryLabelTextContent(text("Goals", Typography.TYPOGRAPHY_CAPTION1))
             .setContent(buttons)
-            .setSecondaryLabelTextContent(text(status, Typography.TYPOGRAPHY_CAPTION2))
             .build()
     }
 
