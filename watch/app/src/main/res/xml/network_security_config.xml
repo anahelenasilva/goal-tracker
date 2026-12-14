@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Pi API is plain HTTP on the home LAN. Cleartext is allowed to that host only. -->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">192.168.15.10</domain>
+    </domain-config>
+</network-security-config>
