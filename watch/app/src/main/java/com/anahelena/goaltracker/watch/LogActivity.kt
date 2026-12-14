@@ -6,6 +6,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -17,12 +18,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.material.Button
+import androidx.wear.compose.material.ButtonDefaults
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
+import androidx.wear.compose.material.Colors
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import androidx.wear.input.RemoteInputIntentHelper
@@ -62,7 +66,7 @@ class LogActivity : ComponentActivity() {
             if (waiting.intValue > 0) SyncWorker.enqueue(this@LogActivity)
         }
         setContent {
-            MaterialTheme {
+            MaterialTheme(colors = websiteTheme) {
                 GoalsScreen(
                     serverUrl = serverUrl.value,
                     waiting = waiting.intValue,
@@ -105,6 +109,17 @@ class LogActivity : ComponentActivity() {
 private const val MINUTES_STEP = 5
 private const val MAX_MINUTES = 180
 
+/** Primary chips and buttons take the website's blue, secondary ones its gray-800. */
+private val websiteTheme = Colors(
+    primary = Color(WebsiteColors.BLUE_600),
+    onPrimary = Color(WebsiteColors.WHITE),
+    background = Color(WebsiteColors.GRAY_950),
+    onBackground = Color(WebsiteColors.WHITE),
+    surface = Color(WebsiteColors.GRAY_800),
+    onSurface = Color(WebsiteColors.WHITE),
+    onSurfaceVariant = Color(WebsiteColors.GRAY_400),
+)
+
 @Composable
 private fun GoalsScreen(
     serverUrl: String,
@@ -114,26 +129,30 @@ private fun GoalsScreen(
     onEditServer: () -> Unit,
 ) {
     var minutes by rememberSaveable { mutableIntStateOf(30) }
-    ScalingLazyColumn(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+    val stepColors = ButtonDefaults.secondaryButtonColors()
+    ScalingLazyColumn(
+        modifier = Modifier.fillMaxSize().background(MaterialTheme.colors.background),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         item { Chip(onClick = onExercise, label = { Text("Exercise done") }) }
         item { Text("Treadmill", modifier = Modifier.padding(top = 8.dp)) }
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Button(onClick = { minutes = (minutes - MINUTES_STEP).coerceAtLeast(MINUTES_STEP) }) { Text("-") }
+                Button(onClick = { minutes = (minutes - MINUTES_STEP).coerceAtLeast(MINUTES_STEP) }, colors = stepColors) { Text("-") }
                 Text("$minutes min", modifier = Modifier.padding(horizontal = 8.dp))
-                Button(onClick = { minutes = (minutes + MINUTES_STEP).coerceAtMost(MAX_MINUTES) }) { Text("+") }
+                Button(onClick = { minutes = (minutes + MINUTES_STEP).coerceAtMost(MAX_MINUTES) }, colors = stepColors) { Text("+") }
             }
         }
         item { Chip(onClick = { onLog(minutes) }, label = { Text("Log $minutes min") }) }
         if (waiting > 0) {
-            item { Text("$waiting waiting to sync") }
+            item { Text("$waiting waiting to sync", color = MaterialTheme.colors.onSurfaceVariant) }
         }
         item {
             Chip(
                 onClick = onEditServer,
                 label = { Text("Server") },
                 secondaryLabel = { Text(serverUrl) },
-                colors = ChipDefaults.secondaryChipColors(),
+                colors = ChipDefaults.secondaryChipColors(secondaryContentColor = MaterialTheme.colors.onSurfaceVariant),
             )
         }
     }

@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A green circle with a white check mark. -->
+<!-- A circle in the website blue (Tailwind blue-600) with a white check mark. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="48dp"
     android:height="48dp"
     android:viewportWidth="48"
     android:viewportHeight="48">
     <path
-        android:fillColor="#FF2E7D32"
+        android:fillColor="#FF155DFC"
         android:pathData="M24,2a22,22 0,1 0,0.01 0z" />
     <path
         android:fillColor="#00000000"

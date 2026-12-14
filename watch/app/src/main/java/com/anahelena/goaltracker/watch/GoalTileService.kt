@@ -10,6 +10,7 @@ import androidx.wear.protolayout.ModifiersBuilders.Clickable
 import androidx.wear.protolayout.ResourceBuilders
 import androidx.wear.protolayout.TimelineBuilders
 import androidx.wear.protolayout.material.Chip
+import androidx.wear.protolayout.material.ChipColors
 import androidx.wear.protolayout.material.Text
 import androidx.wear.protolayout.material.Typography
 import androidx.wear.protolayout.material.layouts.PrimaryLayout
@@ -77,11 +78,14 @@ class GoalTileService : TileService() {
             .setId(id)
             .setOnClick(ActionBuilders.LaunchAction.Builder().setAndroidActivity(activity.build()).build())
             .build()
-        return Chip.Builder(this, clickable, device).setPrimaryLabelContent(label).build()
+        return Chip.Builder(this, clickable, device)
+            .setPrimaryLabelContent(label)
+            .setChipColors(ChipColors(WebsiteColors.BLUE_600.toInt(), WebsiteColors.WHITE.toInt()))
+            .build()
     }
 
     private fun text(value: String, typography: Int) =
-        Text.Builder(this, value).setTypography(typography).setColor(argb(0xFFFFFFFF.toInt())).build()
+        Text.Builder(this, value).setTypography(typography).setColor(argb(WebsiteColors.GRAY_400.toInt())).build()
 }
 
 private fun millisUntilMidnight(): Long {
