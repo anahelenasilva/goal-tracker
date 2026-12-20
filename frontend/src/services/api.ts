@@ -27,10 +27,6 @@ export interface GoalEntriesResponse {
   hasEntryYesterday: boolean;
 }
 
-export interface StatsResponse {
-  totalDays: number;
-}
-
 export const getApiBaseUrl = (): string => {
   if (import.meta.env.MODE === 'development') {
     return import.meta.env.VITE_API_BASE_URL || 'http://localhost:3005';
@@ -90,15 +86,6 @@ export const api = {
     if (!response.ok) {
       const error = await response.json();
       throw new Error(error.message || 'Failed to add goal entry');
-    }
-
-    return response.json();
-  },
-
-  async getStats(): Promise<StatsResponse> {
-    const response = await fetch(`${getApiBaseUrl()}/goals/stats`);
-    if (!response.ok) {
-      throw new Error('Failed to fetch stats');
     }
 
     return response.json();

@@ -183,7 +183,7 @@ export function DaylogExportButton(props: DaylogExportButtonProps) {
                 </span>
               ) : sendState === 'error' ? (
                 <span className="text-sm text-red-300">
-                  {sendResult?.allNetworkErrors ? 'Daylog server not running' : `Error sending to daylog: ${sendResult.failureCount} failed`}
+                  {sendResult?.allNetworkErrors ? 'Daylog server not running' : `Error sending to daylog: ${sendResult?.failureCount} failed`}
                 </span>
               ) : sendState === 'partial' ? (
                 <span className="text-sm text-amber-300">

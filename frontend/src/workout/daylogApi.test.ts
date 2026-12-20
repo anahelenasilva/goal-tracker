@@ -8,7 +8,7 @@ function mockFetch(status: number, body: unknown) {
   const json = vi.fn().mockResolvedValue(body);
   const text = vi.fn().mockResolvedValue(JSON.stringify(body));
   const ok = status >= 200 && status < 300;
-  (global.fetch as ReturnType<typeof vi.fn>) = vi.fn().mockResolvedValue({
+  (globalThis.fetch as ReturnType<typeof vi.fn>) = vi.fn().mockResolvedValue({
     status,
     ok,
     json,
@@ -68,7 +68,7 @@ describe('logField', () => {
   });
 
   it('throws on network error', async () => {
-    (global.fetch as ReturnType<typeof vi.fn>) = vi.fn().mockRejectedValue(new Error('fetch failed'));
+    (globalThis.fetch as ReturnType<typeof vi.fn>) = vi.fn().mockRejectedValue(new Error('fetch failed'));
 
     await expect(logField('weight', '175.5')).rejects.toThrow('fetch failed');
   });
@@ -97,7 +97,7 @@ describe('logExercise', () => {
 describe('executeDaylogCommands', () => {
   it('executes commands in parallel and returns results', async () => {
     let callCount = 0;
-    (global.fetch as ReturnType<typeof vi.fn>) = vi.fn().mockImplementation(async () => {
+    (globalThis.fetch as ReturnType<typeof vi.fn>) = vi.fn().mockImplementation(async () => {
       callCount++;
       return createSuccessResponse({ ok: true });
     });
@@ -118,7 +118,7 @@ describe('executeDaylogCommands', () => {
   });
 
   it('handles network errors gracefully', async () => {
-    (global.fetch as ReturnType<typeof vi.fn>) = vi.fn().mockRejectedValue(new Error('Failed to fetch'));
+    (globalThis.fetch as ReturnType<typeof vi.fn>) = vi.fn().mockRejectedValue(new Error('Failed to fetch'));
 
     const commands: DaylogCommand[] = [{ type: 'exercise', name: 'squat', sets: '100x5' }];
 
@@ -132,7 +132,7 @@ describe('executeDaylogCommands', () => {
 
   it('handles partial failures (some succeed, some fail)', async () => {
     let callCount = 0;
-    (global.fetch as ReturnType<typeof vi.fn>) = vi.fn().mockImplementation(async () => {
+    (globalThis.fetch as ReturnType<typeof vi.fn>) = vi.fn().mockImplementation(async () => {
       callCount++;
       if (callCount === 1) {
         return createSuccessResponse({ ok: true });
@@ -174,7 +174,7 @@ describe('executeDaylogCommands', () => {
   });
 
   it('detects when all failures are network errors (server not running)', async () => {
-    (global.fetch as ReturnType<typeof vi.fn>) = vi.fn().mockRejectedValue(new Error('Failed to fetch'));
+    (globalThis.fetch as ReturnType<typeof vi.fn>) = vi.fn().mockRejectedValue(new Error('Failed to fetch'));
 
     const commands: DaylogCommand[] = [{ type: 'exercise', name: 'squat', sets: '100x5' }];
 
@@ -185,7 +185,7 @@ describe('executeDaylogCommands', () => {
 
   it('returns false for allNetworkErrors when only some are network errors', async () => {
     let callCount = 0;
-    (global.fetch as ReturnType<typeof vi.fn>) = vi.fn().mockImplementation(async () => {
+    (globalThis.fetch as ReturnType<typeof vi.fn>) = vi.fn().mockImplementation(async () => {
       callCount++;
       if (callCount === 1) {
         throw new Error('Failed to fetch');
