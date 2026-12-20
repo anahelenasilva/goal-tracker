@@ -2,16 +2,18 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Goal, GoalEntry } from '../services/api';
 import { api } from '../services/api';
 import { DaylogExportButton } from '../workout/components';
+import { entriesInYear } from '../yearStats';
 
 interface GoalColumnProps {
   goal: Goal;
+  /** The list and the count show only this year's entries. */
+  year: number;
   onEntryAdded?: () => void;
 }
 
-export function GoalColumn({ goal, onEntryAdded }: GoalColumnProps) {
+export function GoalColumn({ goal, year, onEntryAdded }: GoalColumnProps) {
   const isTreadmillGoal = goal.type === 'treadmill';
-  const [entries, setEntries] = useState<GoalEntry[]>([]);
-  const [count, setCount] = useState(0);
+  const [allEntries, setAllEntries] = useState<GoalEntry[]>([]);
   const [hasEntryToday, setHasEntryToday] = useState(false);
   const [hasEntryYesterday, setHasEntryYesterday] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -23,8 +25,7 @@ export function GoalColumn({ goal, onEntryAdded }: GoalColumnProps) {
       setLoading(true);
       setError(null);
       const data = await api.getGoalEntries(goal.id);
-      setEntries(data.entries);
-      setCount(data.count);
+      setAllEntries(data.entries);
       setHasEntryToday(data.hasEntryToday);
       setHasEntryYesterday(data.hasEntryYesterday);
     } catch (err) {
@@ -89,6 +90,7 @@ export function GoalColumn({ goal, onEntryAdded }: GoalColumnProps) {
     }
   };
 
+  const entries = entriesInYear(allEntries, year);
   const hasValidValue = !isTreadmillGoal || (value !== undefined && value > 0);
 
   return (
@@ -119,7 +121,7 @@ export function GoalColumn({ goal, onEntryAdded }: GoalColumnProps) {
         )}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <span className="text-gray-400 text-sm">
-            Total entries: <span className="font-semibold text-gray-200">{count}</span>
+            Entries in {year}: <span className="font-semibold text-gray-200">{entries.length}</span>
           </span>
           <div className="flex gap-2">
             <button
@@ -158,7 +160,7 @@ export function GoalColumn({ goal, onEntryAdded }: GoalColumnProps) {
         </div>
       ) : entries.length === 0 ? (
         <div className="text-center py-8 text-gray-400">
-          No entries yet. Add your first entry!
+          No entries in {year} yet. Add your first entry!
         </div>
       ) : (
         <div className="space-y-2">

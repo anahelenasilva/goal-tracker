@@ -1,14 +1,15 @@
-# Goal Tracker 2026
+# Goal Tracker
 
-A simple and modern web application to track my daily goals for 2026. Built with NestJS backend, React + Vite frontend, PostgreSQL database, and styled with Tailwind CSS.
+A simple and modern web application to track my daily goals, year by year. Built with NestJS backend, React + Vite frontend, PostgreSQL database, and styled with Tailwind CSS.
 
 ## Features
 
 - 📊 Track two default goals: Exercise and Treadmill
 - ✅ Add one entry per day per goal
 - 🚫 Duplicate prevention (both UI and backend)
-- 📈 View total entry count for each goal
-- 📅 See list of all entries with dates
+- 📈 View this year's entry count and entries for each goal. Counts restart on January 1
+- 📅 See all entries from every year in the Timeline
+- 🏁 See a small review of last year under the goals
 - 🎨 Modern, responsive UI with Tailwind CSS
 - 🧪 Comprehensive unit tests with jest-mock-extended
 
@@ -393,5 +394,5 @@ This project is for personal use.
 
 ## Author
 
-Built with ❤️ for tracking 2026 goals!
+Built with ❤️ for tracking yearly goals!
 

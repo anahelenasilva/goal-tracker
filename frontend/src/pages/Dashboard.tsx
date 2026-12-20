@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { GoalColumn } from '../components/GoalColumn';
 import { Timeline, type TimelineRef } from '../components/Timeline';
+import { YearRetrospective } from '../components/YearRetrospective';
 import type { Goal } from '../services/api';
 import { api } from '../services/api';
+import { countUniqueDays, entriesInYear } from '../yearStats';
 
 export function Dashboard() {
   const [goals, setGoals] = useState<Goal[]>([]);
-  const [totalDays, setTotalDays] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const timelineRef = useRef<TimelineRef>(null);
@@ -20,12 +21,7 @@ export function Dashboard() {
     try {
       setLoading(true);
       setError(null);
-      const [goalsData, statsData] = await Promise.all([
-        api.getGoals(),
-        api.getStats(),
-      ]);
-      setGoals(goalsData);
-      setTotalDays(statsData.totalDays);
+      setGoals(await api.getGoals());
     } catch (err) {
       setError('Failed to load data');
       console.error(err);
@@ -36,8 +32,7 @@ export function Dashboard() {
 
   const handleEntryAdded = async () => {
     try {
-      const statsData = await api.getStats();
-      setTotalDays(statsData.totalDays);
+      setGoals(await api.getGoals());
       await timelineRef.current?.refresh();
     } catch (err) {
       console.error('Failed to refresh data after entry added:', err);
@@ -60,12 +55,17 @@ export function Dashboard() {
     );
   }
 
+  const year = new Date().getFullYear();
+  const totalDays = countUniqueDays(
+    entriesInYear(goals.flatMap((goal) => goal.entries ?? []), year),
+  );
+
   return (
     <div className="min-h-screen bg-gray-950 py-8 px-4">
       <div className="max-w-7xl mx-auto">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
           <h1 className="text-2xl sm:text-4xl font-bold text-white">
-            2026 Goal Tracker
+            {year} Goal Tracker
           </h1>
           <Link
             to="/workout"
@@ -75,11 +75,9 @@ export function Dashboard() {
           </Link>
         </div>
 
-        {totalDays !== null && (
-          <p className="text-xl text-gray-400 mb-8 text-center">
-            Total unique days: <span className="font-semibold text-gray-200">{totalDays}</span>
-          </p>
-        )}
+        <p className="text-xl text-gray-400 mb-8 text-center">
+          Unique days in {year}: <span className="font-semibold text-gray-200">{totalDays}</span>
+        </p>
 
         <Timeline ref={timelineRef} />
 
@@ -87,9 +85,11 @@ export function Dashboard() {
           {[...goals]
             .sort((a, b) => Number(b.type === 'exercise') - Number(a.type === 'exercise'))
             .map((goal) => (
-              <GoalColumn key={goal.id} goal={goal} onEntryAdded={handleEntryAdded} />
+              <GoalColumn key={goal.id} goal={goal} year={year} onEntryAdded={handleEntryAdded} />
             ))}
         </div>
+
+        <YearRetrospective goals={goals} year={year - 1} />
       </div>
     </div>
   );
