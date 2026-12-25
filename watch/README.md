@@ -31,11 +31,14 @@ The APK lands on the Pi at `~/builds/goal-tracker-watch/app/build/outputs/apk/de
 
 ## Install on the watch
 
-The watch and the Pi must be on the same Wi-Fi. Run adb on the Pi (`~/Android/Sdk/platform-tools/adb`):
+Run adb on the Mac, with the watch on the same Wi-Fi. The `adb` in the Pi's Android SDK is built for
+x86-64 and doesn't start on the Pi's ARM CPU. Once, install adb with
+`brew install --cask android-platform-tools`. Then:
 
 1. On the watch: Settings > About watch > Software information, tap "Software version" 5 times to turn on Developer options.
 2. Developer options > Wireless debugging > on, then "Pair new device". The watch shows an IP, a pairing port and a code.
 3. `adb pair <ip>:<pairing port>` and type the code.
 4. `adb connect <ip>:<port>` with the port shown on the Wireless debugging screen (not the pairing port).
-5. `adb install -r ~/builds/goal-tracker-watch/app/build/outputs/apk/debug/app-debug.apk`
-6. On the watch, add the "Goals" tile: swipe to the end of the tiles, tap "+".
+5. Copy the APK from the Pi: `scp pi:builds/goal-tracker-watch/app/build/outputs/apk/debug/app-debug.apk /tmp/`
+6. `adb install -r /tmp/app-debug.apk`
+7. On the watch, add the "Goals" tile: swipe to the end of the tiles, tap "+".

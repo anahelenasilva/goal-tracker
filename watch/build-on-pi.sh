@@ -3,8 +3,8 @@
 # the Android SDK and an arm64 aapt2. The Mac needs none of them.
 #
 # Usage: watch/build-on-pi.sh [gradle tasks...]   (default: testDebugUnitTest assembleDebug)
-# The APK stays on the Pi at ~/builds/goal-tracker-watch/app/build/outputs/apk/debug/app-debug.apk,
-# next to the Pi's adb for sideloading.
+# The APK stays on the Pi at ~/builds/goal-tracker-watch/app/build/outputs/apk/debug/app-debug.apk.
+# watch/README.md has the steps to install it on the watch from the Mac.
 set -eu
 
 HOST="${PI_HOST:-pi}"
